@@ -34,10 +34,23 @@ export default async function handler(req, res) {
   // Race time in milliseconds
   const score = Math.trunc(Number(body?.score));
 
-  if (!name || !Number.isFinite(score) || score <= 0) {
+  // Vehicle selected in Construct:
+  // 0 = Orange
+  // 1 = Yellow
+  // 2 = Blue
+  const vehicle = Math.trunc(Number(body?.vehicle));
+
+  if (
+    !name ||
+    !Number.isFinite(score) ||
+    score <= 0 ||
+    !Number.isFinite(vehicle) ||
+    vehicle < 0 ||
+    vehicle > 2
+  ) {
     return res.status(400).json({
       error: 'Invalid data',
-      detail: { name, score }
+      detail: { name, score, vehicle }
     });
   }
 
@@ -45,12 +58,9 @@ export default async function handler(req, res) {
   const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY;
 
   try {
-    // --------------------------------------------------
     // 1. Check whether this player already has a score
-    // --------------------------------------------------
-
     const checkResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/race_highscores?player_name=eq.${encodeURIComponent(name)}&select=id,player_name,score&limit=1`,
+      `${SUPABASE_URL}/rest/v1/race_highscores?player_name=eq.${encodeURIComponent(name)}&select=id,player_name,score,vehicle&limit=1`,
       {
         headers: {
           apikey: SUPABASE_KEY
@@ -69,26 +79,23 @@ export default async function handler(req, res) {
 
     const existingRows = await checkResponse.json();
 
-    // --------------------------------------------------
     // 2. Player already exists
-    // --------------------------------------------------
-
     if (existingRows.length > 0) {
       const existing = existingRows[0];
 
       // New score is NOT faster.
-      // Keep the old/better score.
       if (score >= existing.score) {
         return res.status(200).json({
           success: true,
           improved: false,
           score: existing.score,
+          vehicle: existing.vehicle,
           message: 'Existing best score kept'
         });
       }
 
       // New score IS faster.
-      // Update their existing row.
+      // Update BOTH score and vehicle.
       const updateResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/race_highscores?id=eq.${existing.id}`,
         {
@@ -99,7 +106,8 @@ export default async function handler(req, res) {
             Prefer: 'return=representation'
           },
           body: JSON.stringify({
-            score: score
+            score: score,
+            vehicle: vehicle
           })
         }
       );
@@ -122,10 +130,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // --------------------------------------------------
     // 3. New player — insert first score
-    // --------------------------------------------------
-
     const insertResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/race_highscores`,
       {
@@ -137,7 +142,8 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           player_name: name,
-          score: score
+          score: score,
+          vehicle: vehicle
         })
       }
     );
