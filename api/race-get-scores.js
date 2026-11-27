@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
@@ -31,18 +32,35 @@ export default async function handler(req, res) {
 
     const rows = await r.json();
 
+    // Vehicle names
     const vehicleNames = {
       0: 'Orange "A"',
       1: 'Graffiti',
       2: 'AK Angels'
     };
 
+    // Colors matching your StartScreen stats
+    const vehicleColors = {
+      0: '#EB8226',
+      1: '#C4D741',
+      2: '#41C3EB'
+    };
+
+    // Format leaderboard with Construct 3 BBCode
     const lines = rows
       .map((row, i) => {
-        const vehicle =
-          row.vehicle === null || row.vehicle === undefined
-            ? ''
-            : ` - ${vehicleNames[row.vehicle] ?? 'Unknown'}`;
+        let vehicle = '';
+
+        if (row.vehicle !== null && row.vehicle !== undefined) {
+          const vehicleName =
+            vehicleNames[row.vehicle] ?? 'Unknown';
+
+          const vehicleColor =
+            vehicleColors[row.vehicle] ?? '#FFFFFF';
+
+          vehicle =
+            ` - [color=${vehicleColor}]${vehicleName}[/color]`;
+        }
 
         return `${i + 1}. ${row.player_name} - ${(row.score / 1000).toFixed(2)}s${vehicle}`;
       })
