@@ -32,9 +32,9 @@ export default async function handler(req, res) {
     const rows = await r.json();
 
     const vehicleNames = {
-      0: 'Orange',
-      1: 'Yellow',
-      2: 'Blue'
+      0: 'Orange "A"',
+      1: 'Graffiti',
+      2: 'AK Angels'
     };
 
     const lines = rows
