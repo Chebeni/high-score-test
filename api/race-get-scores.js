@@ -8,12 +8,21 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
+  if (req.method !== 'GET') {
+    return res.status(405).json({
+      error: 'Method not allowed'
+    });
+  }
+
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY;
 
+  // Default: top 10. StartScreen can request top 25.
+  const limit = Number(req.query.limit) === 25 ? 25 : 10;
+
   try {
     const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/race_highscores?select=player_name,score,vehicle&order=score.asc&limit=10`,
+      `${SUPABASE_URL}/rest/v1/race_highscores?select=player_name,score,vehicle&order=score.asc&limit=${limit}`,
       {
         headers: {
           apikey: SUPABASE_KEY
@@ -46,7 +55,7 @@ export default async function handler(req, res) {
       2: '#41C3EB'
     };
 
-    // Format leaderboard with Construct 3 BBCode
+    // Format leaderboard using Construct 3 BBCode
     const lines = rows
       .map((row, i) => {
         let vehicle = '';
